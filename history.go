@@ -21,12 +21,34 @@ type History struct {
 	Enabled  bool
 }
 
-func NewHistory() (*History, error) {
+// HistoryOption is a function that configures a History.
+type HistoryOption func(*History)
+
+// WithHistoryDir sets a custom directory for the history file.
+// The history file will be stored at <dir>/history.
+func WithHistoryDir(dir string) HistoryOption {
+	return func(h *History) {
+		h.Filename = filepath.Join(dir, "history")
+	}
+}
+
+// WithHistoryFile sets a custom full path for the history file.
+func WithHistoryFile(path string) HistoryOption {
+	return func(h *History) {
+		h.Filename = path
+	}
+}
+
+func NewHistory(opts ...HistoryOption) (*History, error) {
 	h := &History{
 		Buf:      arraylist.New[string](),
 		Limit:    100, // resizeme
 		Autosave: true,
 		Enabled:  true,
+	}
+
+	for _, opt := range opts {
+		opt(h)
 	}
 
 	err := h.Init()
@@ -38,17 +60,18 @@ func NewHistory() (*History, error) {
 }
 
 func (h *History) Init() error {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return err
+	if h.Filename == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return err
+		}
+		h.Filename = filepath.Join(home, ".ollama", "history")
 	}
 
-	path := filepath.Join(home, ".ollama", "history")
+	path := h.Filename
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-
-	h.Filename = path
 
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDONLY, 0o600)
 	if err != nil {

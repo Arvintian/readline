@@ -42,13 +42,13 @@ type Instance struct {
 	Pasting  bool
 }
 
-func New(prompt Prompt) (*Instance, error) {
+func New(prompt Prompt, historyOpts ...HistoryOption) (*Instance, error) {
 	term, err := NewTerminal()
 	if err != nil {
 		return nil, err
 	}
 
-	history, err := NewHistory()
+	history, err := NewHistory(historyOpts...)
 	if err != nil {
 		return nil, err
 	}
